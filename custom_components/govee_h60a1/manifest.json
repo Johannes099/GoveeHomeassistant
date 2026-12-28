@@ -1,0 +1,20 @@
+{
+  "domain": "govee_h60a1",
+  "name": "Govee H60A1",
+  "bluetooth": [
+    { "local_name": "GVH60A1*", "connectable": true },
+    { "local_name": "GV60A1*", "connectable": true },
+    { "local_name": "Govee_H60A1*", "connectable": true },
+    { "local_name": "ihoment_H60A1*", "connectable": true }
+  ],
+  "codeowners": ["@Johannes099"],
+  "config_flow": true,
+  "dependencies": ["bluetooth_adapters"],
+  "documentation": "https://github.com/Johannes099/GoveeHomeassistant",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/Johannes099/GoveeHomeassistant/issues",
+  "loggers": ["custom_components.govee_h60a1"],
+  "requirements": [],
+  "version": "0.1.0"
+}

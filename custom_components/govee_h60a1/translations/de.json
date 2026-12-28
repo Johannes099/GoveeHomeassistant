@@ -1,0 +1,53 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Govee H60A1",
+        "description": "Trage alle Wege ein, die du hast. Die Segmente brauchen Bluetooth oder einen API-Key.",
+        "data": {
+          "address": "Bluetooth-Adresse",
+          "host": "IP-Adresse",
+          "api_key": "Govee-API-Key"
+        },
+        "data_description": {
+          "address": "Der schnellste Weg zu den Segmenten. Braucht einen Bluetooth-Adapter oder Bluetooth-Proxy in der Nähe der Lampe.",
+          "host": "Schnelle Steuerung der ganzen Lampe. Schalte vorher in der Govee-Home-App bei der Lampe die LAN-Steuerung ein.",
+          "api_key": "Steuert die Segmente über Govees Cloud, wenn Bluetooth nicht verfügbar ist. Den Key bekommst du in der Govee-Home-App unter Einstellungen, API-Key beantragen."
+        }
+      },
+      "lamp": {
+        "title": "Lampe auswählen",
+        "data": {
+          "device_id": "Lampe"
+        }
+      }
+    },
+    "error": {
+      "nothing": "Fülle mindestens ein Feld aus.",
+      "invalid_address": "Das ist keine Bluetooth-Adresse.",
+      "invalid_host": "Das ist keine IP-Adresse.",
+      "invalid_auth": "Govee akzeptiert diesen API-Key nicht.",
+      "no_lamp": "In diesem Govee-Konto gibt es keine H60A1.",
+      "cannot_connect": "Govees Cloud ist nicht erreichbar."
+    },
+    "abort": {
+      "already_configured": "Diese Lampe ist schon eingerichtet.",
+      "already_in_progress": "Diese Lampe wird gerade eingerichtet.",
+      "reconfigure_successful": "Die Einstellungen wurden gespeichert."
+    }
+  },
+  "entity": {
+    "light": {
+      "panel": {
+        "name": "Panel"
+      },
+      "ring": {
+        "name": "Ring"
+      },
+      "segment": {
+        "name": "Segment {number}"
+      }
+    }
+  }
+}
