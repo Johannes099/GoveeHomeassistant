@@ -3,7 +3,8 @@
 Steuert die Deckenlampe Govee H60A1 und **jedes der 13 Segmente ihres LED-Rings** einzeln. Die Integration ist auf kurze
 Wartezeiten ausgelegt: Segmente laufen lokal über Bluetooth statt einzeln über Govees Cloud.
 
-> **Stand 0.1.0:** Mit einer simulierten Lampe getestet, noch nicht mit einer echten H60A1.
+> **Stand 0.2.0:** Läuft über Bluetooth an einer echten H60A1. Seitenleiste und Snapshots sind bisher nur mit einer
+> simulierten Lampe getestet.
 
 ## Warum es mit govee2mqtt so lange dauert
 
@@ -38,6 +39,28 @@ statt einen pro Segment. Beim Ziehen am Farbregler wird nur der neueste Wert ges
    auch von selbst gefunden. Trage alle Wege ein, die du hast.
 
 Über **Neu konfigurieren** lassen sich die Angaben später ändern.
+
+## Snapshots und Seitenleiste
+
+Mit Bluetooth erscheint in der Seitenleiste **Govee** (nur für Administratoren). Dort färbst du Segmente und Panel wie
+unter „Subsection“ in der Govee-App, und die Lampe zieht sofort mit.
+
+![Segmentring, Farben und Snapshots](docs/panel.png)
+
+1. Segmente antippen, Farbe und relative Helligkeit wählen. **Aus** macht die Auswahl dunkel, zum Beispiel das Panel.
+2. Namen eingeben und speichern.
+3. Der Snapshot steht im Dashboard bei der Lampe unter **Effekt** und lässt sich auch in Automationen verwenden:
+
+```yaml
+action: light.turn_on
+target:
+  entity_id: light.deine_lampe
+data:
+  effect: 1% blue
+```
+
+Snapshots liegen in Home Assistant und laufen ohne Cloud. Die Liste aus der Govee-App lässt sich über Bluetooth nicht
+abrufen. Du kannst aber einen Snapshot in der App starten und das, was die Lampe zeigt, hier unter einem Namen speichern.
 
 ## Entitäten
 

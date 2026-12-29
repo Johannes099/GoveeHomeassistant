@@ -4,7 +4,7 @@ import asyncio
 import logging
 import time
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from typing import Any
 
@@ -26,6 +26,7 @@ from .const import (
     PANEL_ZONE,
     ZONE_COUNT,
 )
+from .effects import KINDS, SNAPSHOT, InvalidItem, Item, Library, check
 from .lan import LanLamp
 from .protocol import Rgb
 
@@ -71,6 +72,7 @@ class Zone:
     look: Look = field(default_factory=lambda: Look(WHITE))
     brightness: int = 100
     last: Look = field(default_factory=lambda: Look(WHITE))
+    muted: bool = False  # the Govee app switched it off with brightness 0, so a colour alone would not light it
 
     @property
     def lit(self) -> bool:
@@ -124,6 +126,8 @@ class Lamp:
         self.zones = [Zone() for _ in range(ZONE_COUNT)]
         self.firmware: str | None = None
         self.hardware: str | None = None
+        self.library: Library | None = None
+        self.reports: list[str] = []
         self.last_route: str | None = None
         self.last_duration: float | None = None
 
@@ -231,6 +235,9 @@ class Lamp:
             for index, zone in enumerate(self.zones):
                 if index not in batch.zones:
                     zone.show(look)
+                    # The whole lamp gets one look, also after a snapshot that dimmed the ring.
+                    if self.panel_available and zone.brightness != 100 and index not in batch.levels:
+                        batch.levels[index] = zone.brightness = 100
         if brightness is not None:
             batch.brightness = self.brightness = brightness
         batch.power = self.on = True
@@ -273,6 +280,102 @@ class Lamp:
         if self.on and not any(zone.lit for zone in self.zones):
             batch.power = self.on = False
         await self._send()
+
+    # Saved looks
+
+    def snapshot(self) -> dict[str, Any]:
+        """What the lamp shows, in the form that is stored. Dark zones are all alike."""
+        zones = self.zones
+        if (white := zones[PANEL_ZONE]).look.kelvin is not None:
+            # The ring stays dark next to the white panel, whatever colour the lamp reports for it.
+            zones = [replace(zone, look=white.look) for zone in zones]
+        return {
+            "brightness": self.brightness,
+            "zones": [
+                {"rgb": list(zone.look.rgb), "kelvin": zone.look.kelvin, "brightness": zone.brightness}
+                if zone.lit
+                else {"rgb": list(BLACK), "kelvin": None, "brightness": 100}
+                for zone in zones
+            ],
+        }
+
+    async def show_snapshot(self, data: dict[str, Any], *, only_changes: bool = False) -> None:
+        """Show a stored look. While somebody paints, only what is new has to be sent."""
+        only_changes = only_changes and self.on
+        if not only_changes:
+            self._batch = Batch()
+        batch = self._batch  # while painting, what still waits belongs to the same picture
+        batch.power = True
+        looks = [
+            Look(tuple(zone["rgb"]), None if zone["kelvin"] is None else self.limit(zone["kelvin"]))
+            for zone in data["zones"]
+        ]
+        panel = looks[PANEL_ZONE]
+        if panel.kelvin is not None:
+            looks = [panel] * len(looks)
+            if not only_changes or self.zones[PANEL_ZONE].look != panel:
+                batch.whole = panel
+                batch.zones.clear()
+        for index, (zone, look) in enumerate(zip(self.zones, looks, strict=True)):
+            level = data["zones"][index]["brightness"]
+            if panel.kelvin is None and (not only_changes or zone.look != look):
+                batch.zones[index] = look
+                batch.implied.discard(index)
+            if look != OFF and (not only_changes or zone.brightness != level):
+                batch.levels[index] = zone.brightness = level
+            zone.show(look)
+        if not only_changes or self.brightness != data["brightness"]:
+            batch.brightness = self.brightness = data["brightness"]
+        if panel != OFF:
+            self.look = panel
+        self.on = True
+        await self._send()
+
+    @property
+    def effects(self) -> list[str]:
+        """What can be chosen as an effect."""
+        return [item["name"] for item in self.library.items] if self.library else []
+
+    @property
+    def effect(self) -> str | None:
+        """The saved look that the lamp shows, also when the Govee app set it."""
+        if not self.library or not self.on:
+            return None
+        shown = self.snapshot()
+        return next(
+            (item["name"] for item in self.library.items if item["kind"] == SNAPSHOT and item["data"] == shown), None
+        )
+
+    async def start_effect(self, name: str) -> None:
+        """Show a saved look by its name."""
+        if not self.library or (item := self.library.find(name)) is None:
+            raise HomeAssistantError(f"The lamp has no effect named {name}")
+        await self.apply_item(item["id"])
+
+    async def apply_item(self, item_id: str) -> None:
+        """Show a saved look."""
+        if not self.library or (item := self.library.get(item_id)) is None:
+            raise InvalidItem("not_found")
+        await KINDS[item["kind"]].apply(self, check(self, item["kind"], item["data"]))
+
+    async def save_item(self, name: str, kind: str, data: dict[str, Any], item_id: str | None) -> Item:
+        """Store a look and offer it as an effect."""
+        if not self.library:
+            raise InvalidItem("needs_bluetooth")
+        item = await self.library.save(name, kind, data, item_id)
+        self._notify()
+        return item
+
+    async def delete_item(self, item_id: str) -> None:
+        """Forget a look."""
+        if self.library:
+            await self.library.delete(item_id)
+            self._notify()
+
+    @callback
+    def refresh(self) -> None:
+        """Read the lamp soon."""
+        self._schedule_read(0)
 
     def _reachable(self) -> set[int]:
         """The cloud knows the ring only."""
@@ -348,20 +451,24 @@ class Lamp:
         return self.cloud is not None or (self.lan is not None and not named)
 
     async def _deliver_ble(self, ble: BleLink, batch: Batch) -> None:
-        # Colours go first, so that the lamp does not come on with the old ones.
         looks = dict.fromkeys(ALL_ZONES, batch.whole) if batch.whole else {}
         looks |= batch.zones
-        # Dark zones first: a colour switches the lamp on, and nothing else may be seen then.
-        for look, zones in sorted(_groups(looks), key=lambda group: group[0] != OFF):
-            assert look is not None
+        # A colour switches the lamp on. What stays dark and the brightness go first, so that nothing flashes up.
+        if dark := [zone for zone, look in looks.items() if look == OFF]:
+            await ble.request(protocol.zone_rgb(dark, BLACK))
+        if batch.brightness is not None:
+            await ble.request(protocol.brightness(batch.brightness))
+        muted = [zone for zone, look in looks.items() if look and look != OFF and self.zones[zone].muted]
+        levels = {zone: self.zones[zone].brightness for zone in muted} | batch.levels
+        for level, zones in _groups(levels):
+            await ble.request(protocol.zone_brightness(zones, level))
+            for zone in zones:
+                self.zones[zone].muted = False
+        for look, zones in _groups({zone: look for zone, look in looks.items() if look and look != OFF}):
             if look.kelvin is not None:
                 await ble.request(protocol.zone_kelvin(zones, look.kelvin, look.rgb))
             else:
                 await ble.request(protocol.zone_rgb(zones, look.rgb))
-        for level, zones in _groups(batch.levels):
-            await ble.request(protocol.zone_brightness(zones, level))
-        if batch.brightness is not None:
-            await ble.request(protocol.brightness(batch.brightness))
         if batch.power is not None:
             await ble.request(protocol.power(batch.power))
 
@@ -458,18 +565,21 @@ class Lamp:
         changes = self._changes
         await ble.request(protocol.QUERY_POWER)
         await ble.request(protocol.QUERY_BRIGHTNESS)
-        kelvin = protocol.parse_kelvin(await ble.request(protocol.QUERY_MODE))
-        reports = [
-            report
-            for page in range(1, protocol.SEGMENT_PAGES + 1)
-            for report in protocol.parse_segments(await ble.request(protocol.query_segments(page)))
-        ]
+        mode = await ble.request(protocol.QUERY_MODE)
+        pages = [await ble.request(protocol.query_segments(page)) for page in range(1, protocol.SEGMENT_PAGES + 1)]
+        self.reports = [page.hex(" ") for page in (mode, *pages)]
+        kelvin = protocol.parse_kelvin(mode)
+        reports = [report for page in pages for report in protocol.parse_segments(page)]
         # A change during the read makes it worthless; while a scene runs, the zones say nothing.
         if changes != self._changes or kelvin is None:
             return
+        has_levels = any(report.brightness for report in reports)
         for report in reports:
             zone = self.zones[report.zone]
             look = Look(report.rgb, kelvin if report.zone == PANEL_ZONE and kelvin else None)
+            zone.muted = has_levels and not report.brightness
+            if look.rgb == BLACK or zone.muted:
+                look = OFF  # a zone can be dark and still report its colour
             if look != zone.look:
                 zone.show(look)
             if report.brightness:
@@ -539,6 +649,7 @@ class Lamp:
             "kelvin": self.look.kelvin,
             "rgb": self.look.rgb,
             "zones": [{"rgb": zone.look.rgb, "brightness": zone.brightness} for zone in self.zones],
+            "reports": self.reports,
             "firmware": self.firmware,
             "hardware": self.hardware,
             "bluetooth": self.ble

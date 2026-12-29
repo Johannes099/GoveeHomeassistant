@@ -6,9 +6,11 @@ from typing import Any
 from homeassistant.components.light import (
     ATTR_BRIGHTNESS,
     ATTR_COLOR_TEMP_KELVIN,
+    ATTR_EFFECT,
     ATTR_RGB_COLOR,
     ColorMode,
     LightEntity,
+    LightEntityFeature,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import CONNECTION_BLUETOOTH, DeviceInfo
@@ -127,8 +129,28 @@ class MainLight(GoveeLight):
         """The white temperature."""
         return self._lamp.look.kelvin
 
+    @property
+    def supported_features(self) -> LightEntityFeature:
+        """The effect list only shows when there is something in it."""
+        return LightEntityFeature.EFFECT if self._lamp.effects else LightEntityFeature(0)
+
+    @property
+    def effect_list(self) -> list[str] | None:
+        """The saved looks."""
+        return self._lamp.effects or None
+
+    @property
+    def effect(self) -> str | None:
+        """The one that is shown."""
+        return self._lamp.effect
+
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Switch on, or change."""
+        if ATTR_EFFECT in kwargs:
+            await self._lamp.start_effect(kwargs[ATTR_EFFECT])
+            kwargs = {key: value for key, value in kwargs.items() if key == ATTR_BRIGHTNESS}
+            if not kwargs:
+                return
         look, brightness = self._requested(kwargs)
         await self._lamp.turn_on(look=look, brightness=brightness)
 
