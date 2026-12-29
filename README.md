@@ -1,9 +1,15 @@
 # Govee Lights BLE für Home Assistant
 
-Steuert die Deckenlampe Govee H60A1 und **jedes der 13 Segmente ihres LED-Rings** einzeln. Die Integration ist auf kurze
-Wartezeiten ausgelegt: Segmente laufen lokal über Bluetooth statt einzeln über Govees Cloud.
+Steuert Govee-Leuchten lokal über Bluetooth, auch **jedes Segment einzeln**, und bringt ein Effect Lab für eigene Effekte
+mit:
 
-> **Stand 0.2.6:** Läuft über Bluetooth an einer echten H60A1.
+| Modell | Segmente | Effect Lab |
+| --- | --- | --- |
+| H60A1 (Deckenlampe) | 13 im Ring, dazu das Panel | Szenen, Farbeffekte |
+| H617E, H617A, H617C, H617F (LED-Strips) | 15 | Szenen, Farbeffekte, Malen, Ebenen, Musik |
+
+> **Stand 0.3.0:** Die H60A1 läuft über Bluetooth am echten Gerät. Die LED-Strips, die Szenen und das Effect Lab
+> sind bisher nur mit simulierten Geräten getestet.
 
 ## Warum es mit govee2mqtt so lange dauert
 
@@ -63,12 +69,31 @@ data:
 Snapshots liegen in Home Assistant und laufen ohne Cloud. Die Liste aus der Govee-App lässt sich über Bluetooth nicht
 abrufen. Du kannst aber einen Snapshot in der App starten und das, was die Lampe zeigt, hier unter einem Namen speichern.
 
+## Effect Lab
+
+Der zweite Reiter der Seitenleiste. Was du dort baust, läuft auf dem Gerät selbst.
+
+![Farbeffekt im Effect Lab](docs/effect-lab.png)
+
+- **Szenen**: Govees Szenen für das Modell, 240 bei der H617E. Sie stehen auch in der Effektliste des Lichts.
+- **Farbeffekt**: bis zu vier Effekte kombinieren, mit bis zu acht Farben und Tempo.
+- **Malen**: jedes einzelne Licht färben (30 bei der H617E) und das Bild bewegen.
+- **Ebenen**: Vorlagen und Szenen Ebene für Ebene ändern.
+- **Musik**: vier Modi für das Mikrofon des Strips.
+
+Mit **Live** zeigt das Gerät jede Änderung sofort. Gespeicherte Effekte stehen oben in der Effektliste des Lichts.
+
+## Von „Govee LED BLE“ umsteigen
+
+Ein Strip nimmt nur eine Bluetooth-Verbindung an. Deaktiviere ihn zuerst unter **Geräte & Dienste > Govee LED BLE**, dann
+füge ihn hier hinzu. Eigene Effekte aus dem Effect Studio werden nicht übernommen.
+
 ## Entitäten
 
-- **Lampe**: an/aus, Helligkeit, Farbe, Weißtemperatur
-- **Panel**: das Deckenpanel allein (nur mit Bluetooth)
-- **Ring**: alle 13 Segmente zusammen
-- **Segment 1 bis 13**: Farbe und Helligkeit, relativ zur Helligkeit der Lampe
+- **Lampe oder Strip**: an/aus, Helligkeit, Farbe, Weißtemperatur, Effekt
+- **Panel** (H60A1): das Deckenpanel allein (nur mit Bluetooth)
+- **Ring** (H60A1): alle 13 Segmente zusammen
+- **Segment 1 bis 13 oder 15**: Farbe und Helligkeit, relativ zur Helligkeit der Lampe
 
 Ein Segment, das bei ausgeschalteter Lampe eingeschaltet wird, leuchtet allein. Geht das letzte leuchtende Segment aus,
 geht auch die Lampe aus. Ohne Bluetooth kann das Panel dabei nicht getrennt geschaltet werden.

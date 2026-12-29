@@ -94,8 +94,8 @@ def setup(hass):
     """Set up a lamp and wait until it is ready."""
     entries = []
 
-    async def run(*, ble=False, lan=False, cloud=False):
-        data = {}
+    async def run(*, ble=False, lan=False, cloud=False, model=None):
+        data = {"model": model} if model else {}
         if ble:
             data["address"] = ADDRESS
         if lan:

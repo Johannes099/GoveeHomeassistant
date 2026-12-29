@@ -2,7 +2,7 @@
 
 import asyncio
 import logging
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 
 from bleak import BleakClient
 from bleak.backends.characteristic import BleakGATTCharacteristic
@@ -28,6 +28,7 @@ from .crypto import (
     v1_reply,
     v1_request,
 )
+from .lab import Effect
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -37,6 +38,7 @@ MARKER_UUID = "00010203-0405-0607-0809-0a0b0c0d2b12"
 
 HANDSHAKE_TIMEOUT = 6.0
 REPLY_TIMEOUT = 1.5
+UPLOAD_TIMEOUT = 3.0
 ATTEMPTS = 2
 KEEPALIVE_INTERVAL = 2.0  # the lamp ends a connection on which nothing happens
 FIRST_RETRY = 1.0
@@ -289,28 +291,48 @@ class BleLink:
     async def request(self, frame: bytes) -> bytes:
         """Send a frame and return the lamp's answer to it."""
         async with self._lock:
-            for _ in range(ATTEMPTS):
-                client, session = self._client, self._session
-                if client is None or session is None or self._lost.is_set():
-                    raise BleError("not connected")
-                self._request = frame
-                self._reply = reply = self._hass.loop.create_future()
-                try:
-                    async with asyncio.timeout(REPLY_TIMEOUT):
+            answer = await self._exchange((frame,), REPLY_TIMEOUT)
+        if frame[0] == protocol.COMMAND and answer[2] != 0:
+            raise BleError(f"the lamp refused {frame.hex(' ')}")
+        return answer
+
+    async def play(self, effect: Effect, *, pause: float = 0) -> None:
+        """Upload an effect and start it, with nothing else in between."""
+        async with self._lock:
+            if effect.upload:
+                # A device may take three seconds for every four frames.
+                timeout = UPLOAD_TIMEOUT * -(-len(effect.upload) // 4)
+                answer = await self._exchange(effect.upload, timeout, pause)
+                if answer[effect.status_at] != 0:
+                    raise BleError("the lamp refused the effect")
+            answer = await self._exchange((effect.start,), REPLY_TIMEOUT, pause)
+            if answer[2] != 0:
+                raise BleError("the lamp did not start the effect")
+
+    async def _exchange(self, frames: Sequence[bytes], timeout: float, pause: float = 0) -> bytes:
+        """Write frames and return the answer, which comes after the last one."""
+        for _ in range(ATTEMPTS):
+            client, session = self._client, self._session
+            if client is None or session is None or self._lost.is_set():
+                raise BleError("not connected")
+            self._request = protocol.answer_to(frames[0])
+            self._reply = reply = self._hass.loop.create_future()
+            try:
+                async with asyncio.timeout(timeout + pause * len(frames)):
+                    for frame in frames:
+                        if pause:
+                            await asyncio.sleep(pause)
                         for packet in session.encode(frame):
                             await client.write_gatt_char(WRITE_UUID, packet, response=False)
-                        answer = await reply
-                except TimeoutError:
-                    continue
-                except BleakError as err:
-                    self._lost.set()
-                    raise BleError(str(err)) from err
-                finally:
-                    self._request = self._reply = None
-                if frame[0] == protocol.COMMAND and answer[2] != 0:
-                    raise BleError(f"the lamp refused {frame.hex(' ')}")
-                return answer
-            # A connection on which the lamp stays silent is dead, even if Bluetooth says otherwise.
-            self._ready.clear()
-            self._lost.set()
-            raise BleError("the lamp did not answer")
+                    return await reply
+            except TimeoutError:
+                continue
+            except BleakError as err:
+                self._lost.set()
+                raise BleError(str(err)) from err
+            finally:
+                self._request = self._reply = None
+        # A connection on which the lamp stays silent is dead, even if Bluetooth says otherwise.
+        self._ready.clear()
+        self._lost.set()
+        raise BleError("the lamp did not answer")

@@ -3,16 +3,13 @@
 from collections.abc import Iterable
 from typing import NamedTuple
 
-from .const import ZONE_COUNT
-
 type Rgb = tuple[int, int, int]
 
 FRAME_SIZE = 20
 COMMAND = 0x33
 QUERY = 0xAA
+UPLOAD = 0xA3
 STATIC_MODE = 0x15
-SEGMENTS_PER_PAGE = 4
-SEGMENT_PAGES = -(-ZONE_COUNT // SEGMENTS_PER_PAGE)
 
 
 def frame(*data: int) -> bytes:
@@ -70,8 +67,13 @@ QUERY_HARDWARE = frame(QUERY, 0x07, 0x03)
 
 
 def query_segments(page: int) -> bytes:
-    """Ask for four zones; the first page is 1."""
+    """Ask for a page of zones; the first page is 1."""
     return frame(QUERY, 0xA5, page)
+
+
+def answer_to(first: bytes) -> bytes:
+    """What `is_reply` compares. An upload is answered with its kind, which the first frame has further back."""
+    return bytes((UPLOAD, first[4])) if first[0] == UPLOAD else first
 
 
 def is_reply(request: bytes, reply: bytes) -> bool:
@@ -89,22 +91,20 @@ class ZoneReport(NamedTuple):
     rgb: Rgb
 
 
-def parse_segments(reply: bytes) -> list[ZoneReport]:
-    """Read a page of four zones: brightness, red, green, blue each."""
-    first = (reply[2] - 1) * SEGMENTS_PER_PAGE
+def parse_segments(reply: bytes, zones: int, size: int) -> list[ZoneReport]:
+    """Read a page of `size` zones: brightness, red, green, blue each."""
+    first = (reply[2] - 1) * size
     reports = []
-    for slot in range(SEGMENTS_PER_PAGE):
-        if (zone := first + slot) >= ZONE_COUNT:
+    for slot in range(size):
+        if (zone := first + slot) >= zones:
             break
         level, red, green, blue = reply[3 + slot * 4 : 7 + slot * 4]
         reports.append(ZoneReport(zone, level, (red, green, blue)))
     return reports
 
 
-def parse_kelvin(reply: bytes) -> int | None:
-    """The white temperature in a reply to QUERY_MODE, 0 for a colour, None when a scene or similar is running."""
-    if reply[2] != STATIC_MODE:
-        return None
+def parse_kelvin(reply: bytes) -> int:
+    """The white temperature in a reply to QUERY_MODE, 0 for a colour. Only for static modes."""
     kelvin = int.from_bytes(reply[4:6], "big", signed=True)
     return max(kelvin, 0)
 

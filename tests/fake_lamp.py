@@ -49,13 +49,20 @@ def gcm_open(key, nonce, sealed, aad, tag):
 class FakeLamp:
     """State, and the client that Home Assistant's Bluetooth would return."""
 
+    count, page, white_as_colour = 14, 4, False
+
     def __init__(self, version=1, packet=100):
         self.version, self.packet = version, packet
         self.on, self.level, self.kelvin = True, 80, 0
-        self.colours = [(10, 20, 30)] * 14
-        self.levels = [100] * 14
+        self.colours = [(10, 20, 30)] * self.count
+        self.levels = [100] * self.count
         self.hardware = b"1.04.03"
         self.commands = []
+        self.mode = b"\x15\x01"
+        self.uploads = []  # kind and body
+        self.refuse = False
+        self.layers_prefix = False
+        self._pieces = []
         self.silent = False
         self.connects = 0
         self.is_connected = False
@@ -185,6 +192,9 @@ class FakeLamp:
         if frame[0] == 0xAA:
             self._answer(frame)
             return
+        if frame[0] == 0xA3:
+            self._upload(frame)
+            return
         assert frame[0] == 0x33
         self.commands.append(frame.hex())
         if frame[1] == 1:
@@ -192,12 +202,15 @@ class FakeLamp:
         elif frame[1] == 4:
             assert 1 <= frame[2] <= 100
             self.level = frame[2]
+        elif frame[1] == 5 and frame[2] in (0x04, 0x0A, 0x13):
+            self.mode = frame[2:19]
         else:
             assert frame[1:3] == b"\x05\x15"
+            self.mode = b"\x15\x01"
             at = 12 if frame[3] == 1 else 5
             mask = int.from_bytes(frame[at : at + 2], "little")
-            assert 0 < mask < 1 << 14
-            for zone in (zone for zone in range(14) if mask >> zone & 1):
+            assert 0 < mask < 1 << self.count
+            for zone in (zone for zone in range(self.count) if mask >> zone & 1):
                 if frame[3] == 1:
                     self.kelvin = int.from_bytes(frame[7:9], "big")
                     self.colours[zone] = tuple(frame[9:12] if self.kelvin else frame[4:7])
@@ -206,6 +219,16 @@ class FakeLamp:
                     self.levels[zone] = frame[4]
         self.tell(0x33, frame[1], 0)
 
+    def _upload(self, frame):
+        assert frame[1] in (len(self._pieces), 0xFF)
+        self._pieces.append(frame[2:19])
+        if frame[1] == 0xFF:
+            data, self._pieces = b"".join(self._pieces), []
+            assert data[:2] == bytes((1, len(data) // 17))
+            self.uploads.append((data[2], data[3:]))
+            own_layers = data[2] == 2 and self.layers_prefix
+            self.tell(0xA3, data[2], *([1] if own_layers else []), int(self.refuse))
+
     def _answer(self, frame):
         kind = frame[1]
         if kind == 1:
@@ -213,12 +236,33 @@ class FakeLamp:
         elif kind == 4:
             self.tell(0xAA, 4, self.level)
         elif kind == 5:
-            self.tell(0xAA, 5, 0x15, 1, *self.kelvin.to_bytes(2, "big"))
+            static = self.mode[0] == 0x15
+            self.tell(0xAA, 5, *(self.mode[:2] + self.kelvin.to_bytes(2, "big") if static else self.mode[:5]))
         elif kind == 6:
             self.tell(0xAA, 6, *b"1.02.35")
         elif kind == 7:
             self.tell(0xAA, 7, 3, *self.hardware)
         else:
-            first = (frame[2] - 1) * 4
-            values = [v for zone in range(first, min(first + 4, 14)) for v in (self.levels[zone], *self.colours[zone])]
+            first = (frame[2] - 1) * self.page
+            values = [
+                v
+                for zone in range(first, min(first + self.page, self.count))
+                for v in (self.levels[zone], *self.colours[zone])
+            ]
             self.tell(0xAA, 0xA5, frame[2], *values)
+
+
+class FakeStrip(FakeLamp):
+    """An H617E: 15 segments, three to a page."""
+
+    count, page = 15, 3
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.hardware = b"3.01.01"
+
+    def _answer(self, frame):
+        if frame[1] == 6:
+            self.tell(0xAA, 6, *b"1.06.10")
+        else:
+            super()._answer(frame)

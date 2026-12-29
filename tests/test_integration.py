@@ -226,7 +226,7 @@ async def test_config_flow(hass, setup):
         assert result["errors"] == error
     result = await configure(result["flow_id"], {"address": ADDRESS.lower(), "api_key": "key"})
     assert result["type"] == "create_entry" and result["title"] == "Wohnzimmer"
-    assert result["data"] == {"address": ADDRESS, "api_key": "key", "device_id": DEVICE}
+    assert result["data"] == {"model": "H60A1", "address": ADDRESS, "api_key": "key", "device_id": DEVICE}
     await hass.async_block_till_done()
 
     entry = result["result"]
@@ -235,6 +235,6 @@ async def test_config_flow(hass, setup):
     )
     result = await configure(result["flow_id"], {"address": ADDRESS, "host": HOST})
     assert result["reason"] == "reconfigure_successful"
-    assert entry.data == {"address": ADDRESS, "host": HOST}
+    assert entry.data == {"model": "H60A1", "address": ADDRESS, "host": HOST}
     await hass.async_block_till_done()
     await hass.config_entries.async_unload(entry.entry_id)

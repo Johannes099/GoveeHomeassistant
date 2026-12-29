@@ -59,10 +59,10 @@ async def panel(hass, entry, hass_ws_client):
 
 
 async def test_snapshot_becomes_an_effect(hass, lamp, fake, panel):
-    assert "effect_list" not in hass.states.get(MAIN).attributes
+    assert "1% blue" not in hass.states.get(MAIN).attributes["effect_list"]
     saved = await panel.save("1% blue")
     assert saved["name"] == "1% blue"
-    assert hass.states.get(MAIN).attributes["effect_list"] == ["1% blue"]
+    assert hass.states.get(MAIN).attributes["effect_list"][:2] == ["1% blue", "Sunrise"]
     assert hass.states.get(MAIN).attributes["effect"] is None
 
     await switch(hass, "turn_on", MAIN, rgb_color=RED, brightness=255)
@@ -123,11 +123,11 @@ async def test_changing_and_deleting(hass, lamp, entry, panel):
 
     assert await hass.config_entries.async_reload(entry.entry_id)
     await until(lambda: entry.runtime_data.ble.connected)
-    assert hass.states.get(MAIN).attributes["effect_list"] == ["B"]
+    assert hass.states.get(MAIN).attributes["effect_list"][:2] == ["B", "Sunrise"]
     assert await panel.call("apply", item_id=item["id"]) is None
     assert await panel.call("delete", item_id=item["id"]) is None
     assert (await panel.call("apply", item_id=item["id"]))["message"] == "not_found"
-    assert "effect_list" not in hass.states.get(MAIN).attributes
+    assert "B" not in hass.states.get(MAIN).attributes["effect_list"]
 
 
 async def test_panel_follows_the_lamp(hass, lamp, entry, hass_ws_client):
