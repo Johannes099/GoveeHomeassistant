@@ -10,6 +10,7 @@ type Rgb = tuple[int, int, int]
 FRAME_SIZE = 20
 COMMAND = 0x33
 QUERY = 0xAA
+UPLOAD = 0xA3
 STATIC_MODE = 0x15
 SEGMENTS_PER_PAGE = 4
 SEGMENT_PAGES = -(-ZONE_COUNT // SEGMENTS_PER_PAGE)
@@ -72,6 +73,11 @@ QUERY_HARDWARE = frame(QUERY, 0x07, 0x03)
 def query_segments(page: int) -> bytes:
     """Ask for four zones; the first page is 1."""
     return frame(QUERY, 0xA5, page)
+
+
+def answer_to(first: bytes) -> bytes:
+    """What `is_reply` compares. An upload is answered with its kind, which the first frame has further back."""
+    return bytes((UPLOAD, first[4])) if first[0] == UPLOAD else first
 
 
 def is_reply(request: bytes, reply: bytes) -> bool:

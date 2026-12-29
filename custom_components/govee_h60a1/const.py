@@ -6,6 +6,7 @@ DOMAIN: Final = "govee_h60a1"
 MANUFACTURER: Final = "Govee"
 MODEL: Final = "H60A1"
 
+CONF_MODEL: Final = "model"  # missing in entries from before 0.3: H60A1
 CONF_ADDRESS: Final = "address"
 CONF_HOST: Final = "host"
 CONF_API_KEY: Final = "api_key"
