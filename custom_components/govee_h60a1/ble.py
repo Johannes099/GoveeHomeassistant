@@ -136,12 +136,14 @@ class BleLink:
         while True:
             self._seen.clear()
             self._lost.clear()
+            announced = False
             try:
                 await self._connect()
                 self.last_error = None
                 self._warned = False
                 retry = FIRST_RETRY
                 self._ready.set()
+                announced = True
                 self._on_connection(True)
                 await self._keep_alive()
             except (BleError, BleakError, CryptoError, TimeoutError) as err:
@@ -152,9 +154,8 @@ class BleLink:
                 self.last_error = f"{type(err).__name__}: {err}"
                 _LOGGER.exception("%s: unexpected error", self.address)
             finally:
-                was_ready = self._ready.is_set()
                 await self._disconnect()
-                if was_ready:
+                if announced:  # _ready is already cleared when the lamp ended the connection
                     self._on_connection(False)
             if retry >= LAST_RETRY and not self._warned:
                 self._warned = True

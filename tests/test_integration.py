@@ -135,6 +135,24 @@ async def test_a_stale_connection_is_closed_and_any_error_is_retried(hass, setup
     assert bluetooth.close_stale.await_count == 2
 
 
+async def test_a_lost_lamp_becomes_unavailable(hass, setup, fake, bluetooth):
+    """Entities have to hear of it at once, not only with the next change."""
+    await ready(await setup(ble=True))
+    assert hass.states.get(MAIN).state == "on"
+    bluetooth.visible = False
+    fake.drop()
+    await until(lambda: hass.states.get(MAIN).state == "unavailable", 2)
+
+
+async def test_a_silent_lamp_becomes_unavailable(hass, setup, fake, bluetooth, monkeypatch):
+    monkeypatch.setattr(ble_module, "KEEPALIVE_INTERVAL", 0.05)
+    monkeypatch.setattr(ble_module, "REPLY_TIMEOUT", 0.05)
+    await ready(await setup(ble=True))
+    bluetooth.visible = False
+    fake.silent = True
+    await until(lambda: hass.states.get(MAIN).state == "unavailable", 2)
+
+
 async def test_says_when_only_a_shelly_hears_the_lamp(hass, setup, bluetooth):
     bluetooth.visible, bluetooth.heard = False, True
     lamp = await setup(ble=True)
