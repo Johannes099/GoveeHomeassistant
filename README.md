@@ -1,4 +1,4 @@
-# Govee H60A1 und H617 für Home Assistant
+# Govee Segment Studio für Home Assistant
 
 Steuert Govee-Leuchten lokal über Bluetooth, auch **jedes Segment einzeln**, und bringt ein Effect Lab für eigene Effekte
 mit:
@@ -39,8 +39,8 @@ statt einen pro Segment. Beim Ziehen am Farbregler wird nur der neueste Wert ges
 
 1. In HACS oben rechts auf die drei Punkte, dann **Benutzerdefinierte Repositories**.
 2. `https://github.com/Johannes099/GoveeHomeassistant` mit dem Typ **Integration** hinzufügen.
-3. **Govee H60A1 & H617** herunterladen und Home Assistant neu starten.
-4. **Einstellungen > Geräte & Dienste > Integration hinzufügen > Govee H60A1 & H617**. Eine Lampe in Bluetooth-Reichweite wird
+3. **Govee Segment Studio** herunterladen und Home Assistant neu starten.
+4. **Einstellungen > Geräte & Dienste > Integration hinzufügen > Govee Segment Studio**. Eine Lampe in Bluetooth-Reichweite wird
    auch von selbst gefunden. Trage alle Wege ein, die du hast.
 
 Über **Neu konfigurieren** lassen sich die Angaben später ändern.
@@ -107,7 +107,7 @@ geht auch die Lampe aus. Ohne Bluetooth kann das Panel dabei nicht getrennt gesc
 
 ## Fehler melden
 
-Unter **Geräte & Dienste > Govee H60A1 & H617 > Drei Punkte > Diagnose herunterladen** steht, welcher Weg genutzt wurde und wie
+Unter **Geräte & Dienste > Govee Segment Studio > Drei Punkte > Diagnose herunterladen** steht, welcher Weg genutzt wurde und wie
 lange der letzte Befehl gedauert hat. Adressen und Schlüssel sind darin geschwärzt.
 
 ## Entwicklung

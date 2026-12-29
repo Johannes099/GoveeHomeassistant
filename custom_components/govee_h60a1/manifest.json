@@ -1,6 +1,6 @@
 {
   "domain": "govee_h60a1",
-  "name": "Govee H60A1 & H617",
+  "name": "Govee Segment Studio",
   "bluetooth": [
     { "local_name": "GVH60A1*", "connectable": true },
     { "local_name": "GV60A1*", "connectable": true },

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3150"/><stop offset="1" stop-color="#11131f"/></linearGradient>
+<radialGradient id="halo"><stop offset="0" stop-color="#ffe9b0" stop-opacity=".55"/><stop offset="1" stop-color="#ffe9b0" stop-opacity="0"/></radialGradient>
+<linearGradient id="bulb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf5"/><stop offset="1" stop-color="#ffd98a"/></linearGradient>
+<filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="16"/></filter></defs>
+<rect width="512" height="512" rx="116" fill="url(#bg)"/>
+<g fill="none" stroke-width="58" stroke-linecap="round"><g filter="url(#glow)" opacity=".6"><path d="M297.12,70.50A190 190 0 0 1 358.09,95.76" stroke="#ff4d4d"/><path d="M416.24,153.91A190 190 0 0 1 441.50,214.88" stroke="#ff9a2e"/><path d="M441.50,297.12A190 190 0 0 1 416.24,358.09" stroke="#ffd93b"/><path d="M358.09,416.24A190 190 0 0 1 297.12,441.50" stroke="#4be36a"/><path d="M214.88,441.50A190 190 0 0 1 153.91,416.24" stroke="#22dfd0"/><path d="M95.76,358.09A190 190 0 0 1 70.50,297.12" stroke="#3aa0ff"/><path d="M70.50,214.88A190 190 0 0 1 95.76,153.91" stroke="#7a5cff"/><path d="M153.91,95.76A190 190 0 0 1 214.88,70.50" stroke="#ff4fc0"/></g><path d="M297.12,70.50A190 190 0 0 1 358.09,95.76" stroke="#ff4d4d"/><path d="M416.24,153.91A190 190 0 0 1 441.50,214.88" stroke="#ff9a2e"/><path d="M441.50,297.12A190 190 0 0 1 416.24,358.09" stroke="#ffd93b"/><path d="M358.09,416.24A190 190 0 0 1 297.12,441.50" stroke="#4be36a"/><path d="M214.88,441.50A190 190 0 0 1 153.91,416.24" stroke="#22dfd0"/><path d="M95.76,358.09A190 190 0 0 1 70.50,297.12" stroke="#3aa0ff"/><path d="M70.50,214.88A190 190 0 0 1 95.76,153.91" stroke="#7a5cff"/><path d="M153.91,95.76A190 190 0 0 1 214.88,70.50" stroke="#ff4fc0"/></g>
+<g transform="translate(256 256) scale(1.28) translate(-256 -260)"><circle cx="256" cy="246" r="104" fill="url(#halo)"/>
+<path d="M256 172a62 62 0 0 0-36 112.500c7 5 10 11 10 18v4h52v-4c0-7 3-13 10-18A62 62 0 0 0 256 172z" fill="url(#bulb)"/>
+<rect x="230" y="316" width="52" height="13" rx="6.500" fill="#cfd5ea"/><rect x="238" y="336" width="36" height="12" rx="6" fill="#cfd5ea"/>
+</g></svg>

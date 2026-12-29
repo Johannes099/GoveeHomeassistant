@@ -3,7 +3,7 @@
     "flow_title": "{name}",
     "step": {
       "user": {
-        "title": "Govee",
+        "title": "Govee Segment Studio",
         "description": "Trage alle Wege ein, die du hast. Die Segmente brauchen Bluetooth oder einen API-Key.",
         "data": {
           "model": "Modell",
