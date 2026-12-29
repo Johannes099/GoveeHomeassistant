@@ -3,7 +3,7 @@
     "flow_title": "{name}",
     "step": {
       "user": {
-        "title": "Govee Segment Studio",
+        "title": "Govee Lights BLE",
         "description": "Trage alle Wege ein, die du hast. Die Segmente brauchen Bluetooth oder einen API-Key.",
         "data": {
           "address": "Bluetooth-Adresse",
