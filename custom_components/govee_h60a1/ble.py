@@ -171,7 +171,12 @@ class BleLink:
         await close_stale_connections_by_address(self.address)
         device = bluetooth.async_ble_device_from_address(self._hass, self.address, connectable=True)
         if device is None:
-            raise BleError("no Bluetooth adapter or proxy sees the lamp")
+            if bluetooth.async_address_present(self._hass, self.address, connectable=False):
+                raise BleError(
+                    "the lamp is in range, but only of devices that cannot connect to it, such as a Shelly. "
+                    "It needs an ESPHome Bluetooth proxy or a Bluetooth adapter nearby"
+                )
+            raise BleError("no Bluetooth adapter or ESPHome Bluetooth proxy sees the lamp")
         if info := bluetooth.async_last_service_info(self._hass, self.address, connectable=True):
             self._encrypted = advertises_encryption(info.manufacturer_data)
         client = await establish_connection(

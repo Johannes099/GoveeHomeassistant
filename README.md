@@ -3,7 +3,7 @@
 Steuert die Deckenlampe Govee H60A1 und **jedes der 13 Segmente ihres LED-Rings** einzeln. Die Integration ist auf kurze
 Wartezeiten ausgelegt: Segmente laufen lokal über Bluetooth statt einzeln über Govees Cloud.
 
-> **Stand 0.2.3:** Läuft über Bluetooth an einer echten H60A1. Seitenleiste und Snapshots sind bisher nur mit einer
+> **Stand 0.2.4:** Läuft über Bluetooth an einer echten H60A1. Seitenleiste und Snapshots sind bisher nur mit einer
 > simulierten Lampe getestet.
 
 ## Warum es mit govee2mqtt so lange dauert
@@ -25,7 +25,9 @@ statt einen pro Segment. Beim Ziehen am Farbregler wird nur der neueste Wert ges
 
 - Home Assistant 2026.3 oder neuer
 - Für schnelle Segmente: ein Bluetooth-Adapter in Home Assistant oder ein
-  [ESPHome-Bluetooth-Proxy](https://esphome.io/projects/?type=bluetooth) in der Nähe der Lampe
+  [ESPHome-Bluetooth-Proxy](https://esphome.io/projects/?type=bluetooth) in der Nähe der Lampe. Ein Shelly reicht nicht:
+  Er leitet nur Bluetooth-Meldungen weiter und
+  [kann keine Verbindungen aufbauen](https://www.home-assistant.io/integrations/shelly/#bluetooth-support)
 - Für das LAN: in der Govee-Home-App bei der Lampe die **LAN-Steuerung** einschalten und der Lampe im Router eine feste
   IP-Adresse geben
 - Als Ersatz ohne Bluetooth: ein Govee-API-Key (derselbe wie bei govee2mqtt)

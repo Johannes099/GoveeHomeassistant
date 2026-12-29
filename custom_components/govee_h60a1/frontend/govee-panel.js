@@ -27,7 +27,7 @@ const STYLE = `
   :host { display: block; min-height: 100vh; background: var(--primary-background-color, #111);
     color: var(--primary-text-color, #eee); font-family: var(--ha-font-family-body, Roboto, sans-serif); }
   header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px;
-    min-height: 56px; padding: env(safe-area-inset-top) 12px 0;
+    min-height: 56px; padding: 0 12px;
     background: var(--app-header-background-color, var(--primary-color, #03a9f4));
     color: var(--app-header-text-color, #fff); }
   h1 { flex: 1; margin: 0; font-size: 20px; font-weight: 400; }
