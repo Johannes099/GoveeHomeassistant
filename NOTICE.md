@@ -26,8 +26,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## Govee logo
+## Govee
 
-The images in `custom_components/govee_h60a1/brand` are the Govee logo from
-https://github.com/home-assistant/brands. The logo and the name Govee belong to their owner. This project is not made or
-endorsed by Govee.
+The name Govee belongs to its owner. This project is not made or endorsed by Govee.

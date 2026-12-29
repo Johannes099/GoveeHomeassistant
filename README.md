@@ -3,8 +3,7 @@
 Steuert die Deckenlampe Govee H60A1 und **jedes der 13 Segmente ihres LED-Rings** einzeln. Die Integration ist auf kurze
 Wartezeiten ausgelegt: Segmente laufen lokal über Bluetooth statt einzeln über Govees Cloud.
 
-> **Stand 0.2.5:** Läuft über Bluetooth an einer echten H60A1. Seitenleiste und Snapshots sind bisher nur mit einer
-> simulierten Lampe getestet.
+> **Stand 0.2.6:** Läuft über Bluetooth an einer echten H60A1.
 
 ## Warum es mit govee2mqtt so lange dauert
 
@@ -82,8 +81,7 @@ geht auch die Lampe aus. Ohne Bluetooth kann das Panel dabei nicht getrennt gesc
   vermutlich nur über WLAN. Auch eine zweite Bluetooth-Integration für dieselbe Lampe stört.
 - **Lampe bleibt nicht verfügbar:** Der Grund steht in der Seitenleiste unter dem Namen der Lampe. Oft hilft es, die
   Govee-App zu schließen und die Lampe 10 Sekunden vom Strom zu nehmen, weil sie nur eine Verbindung annimmt.
-- **Nicht am echten Gerät bestätigt:** dass Zone 14 das Deckenpanel ist, und ob Ring und weißes Panel gleichzeitig
-  leuchten können. Nach einem Bericht zeigt die Lampe bei Weißtemperatur nur das Panel.
+- **Weiß und Farbe zusammen:** Laut Govee-App geht das weiße Hauptlicht aus, sobald Segmente eine Farbe bekommen.
 
 ## Fehler melden
 
