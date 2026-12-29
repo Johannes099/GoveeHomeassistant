@@ -200,3 +200,9 @@ async def test_h60a1_is_still_the_default(hass, setup, monkeypatch):
 
 async def _connect(lamp, _args, disconnected):
     return lamp.connect(disconnected)
+
+
+async def test_a_restart_lets_the_strip_go(hass, strip, fake, bluetooth):
+    bluetooth.close_stale.assert_awaited_once_with(ADDRESS)
+    hass.bus.async_fire("homeassistant_stop")
+    await until(lambda: not fake.is_connected)

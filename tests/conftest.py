@@ -31,7 +31,7 @@ def fake(request):
 @pytest.fixture(autouse=True)
 def bluetooth(fake):
     """The lamp is in range as long as `visible` says so."""
-    world = SimpleNamespace(visible=True)
+    world = SimpleNamespace(visible=True, close_stale=AsyncMock())
 
     async def establish(_cls, _device, _name, disconnected_callback):
         return fake.connect(disconnected_callback)
@@ -39,6 +39,7 @@ def bluetooth(fake):
     base = "custom_components.govee_h60a1.ble."
     with (
         patch(base + "establish_connection", establish),
+        patch(base + "close_stale_connections_by_address", world.close_stale),
         patch(
             base + "bluetooth.async_ble_device_from_address",
             lambda *a, **k: MagicMock() if world.visible else None,

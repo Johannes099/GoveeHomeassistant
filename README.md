@@ -102,6 +102,8 @@ geht auch die Lampe aus. Ohne Bluetooth kann das Panel dabei nicht getrennt gesc
   LAN nur senden und den Zustand nicht lesen. Mit Bluetooth spielt das keine Rolle.
 - **Eine Bluetooth-Verbindung zur Zeit:** Solange Home Assistant verbunden ist, erreicht die Govee-App die Lampe
   vermutlich nur über WLAN. Auch eine zweite Bluetooth-Integration für dieselbe Lampe stört.
+- **Lampe bleibt nicht verfügbar:** Der Grund steht in der Seitenleiste unter dem Namen der Lampe. Oft hilft es, die
+  Govee-App zu schließen und die Lampe 10 Sekunden vom Strom zu nehmen, weil sie nur eine Verbindung annimmt.
 - **Nicht am echten Gerät bestätigt:** dass Zone 14 das Deckenpanel ist, und ob Ring und weißes Panel gleichzeitig
   leuchten können. Nach einem Bericht zeigt die Lampe bei Weißtemperatur nur das Panel.
 
