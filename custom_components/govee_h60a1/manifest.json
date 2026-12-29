@@ -1,6 +1,6 @@
 {
   "domain": "govee_h60a1",
-  "name": "Govee Segment Studio",
+  "name": "Govee Lights BLE",
   "bluetooth": [
     { "local_name": "GVH60A1*", "connectable": true },
     { "local_name": "GV60A1*", "connectable": true },
