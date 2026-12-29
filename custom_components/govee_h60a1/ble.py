@@ -7,9 +7,14 @@ from collections.abc import Callable, Iterable
 from bleak import BleakClient
 from bleak.backends.characteristic import BleakGATTCharacteristic
 from bleak.exc import BleakError
-from bleak_retry_connector import BleakClientWithServiceCache, establish_connection
+from bleak_retry_connector import (
+    BleakClientWithServiceCache,
+    close_stale_connections_by_address,
+    establish_connection,
+)
 from homeassistant.components import bluetooth
-from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 
 from . import protocol
 from .crypto import (
@@ -68,6 +73,8 @@ class BleLink:
         self._seen = asyncio.Event()
         self._task: asyncio.Task[None] | None = None
         self._unsubscribe: CALLBACK_TYPE | None = None
+        self._unsubscribe_stop: CALLBACK_TYPE | None = None
+        self._warned = False
         self._encrypted = False
         self.encryption = 0
         self.last_error: str | None = None
@@ -85,10 +92,20 @@ class BleLink:
             bluetooth.BluetoothCallbackMatcher(address=self.address, connectable=True),
             bluetooth.BluetoothScanningMode.ACTIVE,
         )
+        # Entries are not unloaded when Home Assistant stops. A connection that stays open in the Bluetooth
+        # system keeps the lamp from advertising, and nobody finds it after the restart.
+        self._unsubscribe_stop = self._hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, self._hass_stops)
         self._task = self._hass.async_create_background_task(self._run(), f"govee_h60a1 {self.address}")
+
+    async def _hass_stops(self, _event: Event) -> None:
+        self._unsubscribe_stop = None
+        await self.stop()
 
     async def stop(self) -> None:
         """Close the connection for good."""
+        if self._unsubscribe_stop:
+            self._unsubscribe_stop()
+            self._unsubscribe_stop = None
         if self._unsubscribe:
             self._unsubscribe()
             self._unsubscribe = None
@@ -120,6 +137,7 @@ class BleLink:
             try:
                 await self._connect()
                 self.last_error = None
+                self._warned = False
                 retry = FIRST_RETRY
                 self._ready.set()
                 self._on_connection(True)
@@ -127,11 +145,18 @@ class BleLink:
             except (BleError, BleakError, CryptoError, TimeoutError) as err:
                 self.last_error = str(err) or type(err).__name__
                 _LOGGER.debug("%s: %s", self.address, self.last_error)
+            except Exception as err:
+                # Whatever the Bluetooth system comes up with, the next attempt has to happen.
+                self.last_error = f"{type(err).__name__}: {err}"
+                _LOGGER.exception("%s: unexpected error", self.address)
             finally:
                 was_ready = self._ready.is_set()
                 await self._disconnect()
                 if was_ready:
                     self._on_connection(False)
+            if retry >= LAST_RETRY and not self._warned:
+                self._warned = True
+                _LOGGER.warning("No Bluetooth connection to %s, still trying: %s", self.address, self.last_error)
             # An advertisement means that the lamp is back, so it ends the wait early.
             await asyncio.sleep(FIRST_RETRY)
             try:
@@ -142,6 +167,8 @@ class BleLink:
             retry = min(retry * 2, LAST_RETRY)
 
     async def _connect(self) -> None:
+        # Left over from a Home Assistant that did not end cleanly.
+        await close_stale_connections_by_address(self.address)
         device = bluetooth.async_ble_device_from_address(self._hass, self.address, connectable=True)
         if device is None:
             raise BleError("no Bluetooth adapter or proxy sees the lamp")

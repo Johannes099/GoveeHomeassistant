@@ -121,6 +121,20 @@ async def test_reconnects(hass, setup, fake, monkeypatch):
     assert fake.colours[0] == RED
 
 
+async def test_a_restart_lets_the_lamp_go(hass, setup, fake):
+    """A connection that stays open hides the lamp from the next start."""
+    await ready(await setup(ble=True))
+    hass.bus.async_fire("homeassistant_stop")
+    await until(lambda: not fake.is_connected)
+
+
+async def test_a_stale_connection_is_closed_and_any_error_is_retried(hass, setup, fake, bluetooth, monkeypatch):
+    monkeypatch.setattr(ble_module, "FIRST_RETRY", 0.01)
+    bluetooth.close_stale.side_effect = [KeyError("dbus"), None]
+    await ready(await setup(ble=True))
+    assert bluetooth.close_stale.await_count == 2
+
+
 async def test_silent_lamp_falls_back_to_the_cloud(hass, setup, fake, cloud, monkeypatch):
     monkeypatch.setattr(ble_module, "REPLY_TIMEOUT", 0.05)
     lamp = await setup(ble=True, cloud=True)

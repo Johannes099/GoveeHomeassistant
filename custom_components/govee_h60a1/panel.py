@@ -76,6 +76,7 @@ def _describe(hass: HomeAssistant, entry_id: str, lamp: Lamp) -> dict[str, Any]:
         "name": entry.title,
         "model": MODEL,
         "available": lamp.panel_available,
+        "error": lamp.ble.last_error if lamp.ble else None,
         "segments": len(RING_ZONES),
         "panel_zone": PANEL_ZONE,
         "min_kelvin": lamp.min_kelvin,

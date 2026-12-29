@@ -177,7 +177,7 @@ class GoveePanel extends HTMLElement {
       pick.replaceChildren(...this._devices.map((each) => new Option(each.name, each.entry_id)));
       pick.value = device.entry_id;
     }
-    this._get("status").textContent = `${device.model} · ${device.available ? text.connected : text.offline}`;
+    this._get("status").textContent = `${device.model} · ${device.available ? text.connected : [text.offline, device.error].filter(Boolean).join(": ")}`;
     this._get("status").classList.toggle("bad", !device.available);
     const power = this._get("power");
     power.setAttribute("aria-pressed", device.on);
