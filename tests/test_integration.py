@@ -135,6 +135,13 @@ async def test_a_stale_connection_is_closed_and_any_error_is_retried(hass, setup
     assert bluetooth.close_stale.await_count == 2
 
 
+async def test_says_when_only_a_shelly_hears_the_lamp(hass, setup, bluetooth):
+    bluetooth.visible, bluetooth.heard = False, True
+    lamp = await setup(ble=True)
+    await until(lambda: lamp.ble.last_error)
+    assert "Shelly" in lamp.ble.last_error
+
+
 async def test_silent_lamp_falls_back_to_the_cloud(hass, setup, fake, cloud, monkeypatch):
     monkeypatch.setattr(ble_module, "REPLY_TIMEOUT", 0.05)
     lamp = await setup(ble=True, cloud=True)
@@ -148,7 +155,7 @@ async def test_silent_lamp_falls_back_to_the_cloud(hass, setup, fake, cloud, mon
 async def test_error_without_any_way(hass, setup, bluetooth, quick):
     bluetooth.visible = False
     lamp = await setup(ble=True)
-    with pytest.raises(HomeAssistantError, match="no Bluetooth adapter or proxy"):
+    with pytest.raises(HomeAssistantError, match="no Bluetooth adapter or ESPHome Bluetooth proxy"):
         await lamp.set_zones([0])
 
 
