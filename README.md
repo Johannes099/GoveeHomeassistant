@@ -8,8 +8,8 @@ mit:
 | H60A1 (Deckenlampe) | 13 im Ring, dazu das Panel | Szenen, Farbeffekte |
 | H617E, H617A, H617C, H617F (LED-Strips) | 15 | Szenen, Farbeffekte, Malen, Ebenen, Musik |
 
-> **Stand 0.3.0:** Die H60A1 läuft über Bluetooth am echten Gerät. Die LED-Strips, die Szenen, das Effect Lab und die
-> Snapshots sind bisher nur mit simulierten Geräten getestet.
+> **Stand 0.3.0:** Die H60A1 läuft über Bluetooth am echten Gerät. Die LED-Strips, die Szenen und das Effect Lab
+> sind bisher nur mit simulierten Geräten getestet.
 
 ## Warum es mit govee2mqtt so lange dauert
 
@@ -106,8 +106,7 @@ geht auch die Lampe aus. Ohne Bluetooth kann das Panel dabei nicht getrennt gesc
   vermutlich nur über WLAN. Auch eine zweite Bluetooth-Integration für dieselbe Lampe stört.
 - **Lampe bleibt nicht verfügbar:** Der Grund steht in der Seitenleiste unter dem Namen der Lampe. Oft hilft es, die
   Govee-App zu schließen und die Lampe 10 Sekunden vom Strom zu nehmen, weil sie nur eine Verbindung annimmt.
-- **Nicht am echten Gerät bestätigt:** dass Zone 14 das Deckenpanel ist, und ob Ring und weißes Panel gleichzeitig
-  leuchten können. Nach einem Bericht zeigt die Lampe bei Weißtemperatur nur das Panel.
+- **Weiß und Farbe zusammen:** Laut Govee-App geht das weiße Hauptlicht aus, sobald Segmente eine Farbe bekommen.
 
 ## Fehler melden
 
