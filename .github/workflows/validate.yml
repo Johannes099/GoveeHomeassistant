@@ -31,3 +31,25 @@ jobs:
       - run: pip install -r requirements_test.txt
       - run: ruff check .
       - run: pytest
+
+  # HACS offers updates by release. Without one it compares commit hashes, and Home Assistant reads a hash
+  # that consists of digits only as a version number.
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [hassfest, tests]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: release
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish a release when the manifest has a new version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(jq -er .version custom_components/govee_h60a1/manifest.json)"
+          if [ -n "$(git ls-remote --tags origin "refs/tags/$tag")" ]; then
+            echo "$tag is already published"
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --generate-notes
+          fi
