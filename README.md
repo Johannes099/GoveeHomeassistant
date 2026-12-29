@@ -1,9 +1,9 @@
-# Govee H60A1 für Home Assistant
+# Govee Segment Studio für Home Assistant
 
 Steuert die Deckenlampe Govee H60A1 und **jedes der 13 Segmente ihres LED-Rings** einzeln. Die Integration ist auf kurze
 Wartezeiten ausgelegt: Segmente laufen lokal über Bluetooth statt einzeln über Govees Cloud.
 
-> **Stand 0.2.0:** Läuft über Bluetooth an einer echten H60A1. Seitenleiste und Snapshots sind bisher nur mit einer
+> **Stand 0.2.1:** Läuft über Bluetooth an einer echten H60A1. Seitenleiste und Snapshots sind bisher nur mit einer
 > simulierten Lampe getestet.
 
 ## Warum es mit govee2mqtt so lange dauert
@@ -34,8 +34,8 @@ statt einen pro Segment. Beim Ziehen am Farbregler wird nur der neueste Wert ges
 
 1. In HACS oben rechts auf die drei Punkte, dann **Benutzerdefinierte Repositories**.
 2. `https://github.com/Johannes099/GoveeHomeassistant` mit dem Typ **Integration** hinzufügen.
-3. **Govee H60A1** herunterladen und Home Assistant neu starten.
-4. **Einstellungen > Geräte & Dienste > Integration hinzufügen > Govee H60A1**. Eine Lampe in Bluetooth-Reichweite wird
+3. **Govee Segment Studio** herunterladen und Home Assistant neu starten.
+4. **Einstellungen > Geräte & Dienste > Integration hinzufügen > Govee Segment Studio**. Eine Lampe in Bluetooth-Reichweite wird
    auch von selbst gefunden. Trage alle Wege ein, die du hast.
 
 Über **Neu konfigurieren** lassen sich die Angaben später ändern.
@@ -83,7 +83,7 @@ geht auch die Lampe aus. Ohne Bluetooth kann das Panel dabei nicht getrennt gesc
 
 ## Fehler melden
 
-Unter **Geräte & Dienste > Govee H60A1 > Drei Punkte > Diagnose herunterladen** steht, welcher Weg genutzt wurde und wie
+Unter **Geräte & Dienste > Govee Segment Studio > Drei Punkte > Diagnose herunterladen** steht, welcher Weg genutzt wurde und wie
 lange der letzte Befehl gedauert hat. Adressen und Schlüssel sind darin geschwärzt.
 
 ## Entwicklung

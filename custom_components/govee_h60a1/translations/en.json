@@ -3,7 +3,7 @@
     "flow_title": "{name}",
     "step": {
       "user": {
-        "title": "Govee H60A1",
+        "title": "Govee Segment Studio",
         "description": "Fill in every way that you have. The segments need Bluetooth or an API key.",
         "data": {
           "address": "Bluetooth address",
