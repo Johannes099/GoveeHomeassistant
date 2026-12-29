@@ -18,7 +18,8 @@ const TEXT = {
     direction: "Richtung", distance: "Schrittweite", enterExit: "Ein- und auslaufen", pulse: "Helligkeitsverlauf",
     from: "Hell", to: "Dunkel", order: "Ablauf", holdHigh: "Hell halten", holdLow: "Dunkel halten",
     mode: "Modus", sensitivity: "Empfindlichkeit", calm: "Sanft", ownColour: "Feste Farbe",
-    musicHint: "Reagiert auf das Mikrofon in der Steuerbox.", saved: "Gespeichert.", needName: "Gib einen Namen ein.",
+    musicHint: "Reagiert auf das Mikrofon in der Steuerbox.", taken: "Diesen Namen gibt es schon.", invalidName: "Dieser Name geht nicht.",
+    saved: "Gespeichert.", needName: "Gib einen Namen ein.",
     asLayers: "Als Ebenen bearbeiten", loading: "Lädt …",
     f: { fade: "Überblenden", jumping: "Springen", twinkle: "Funkeln", marquee: "Lauflicht", chasing: "Jagen",
       rainbow: "Regenbogen", crossing: "Kreuzen" },
@@ -46,7 +47,8 @@ const TEXT = {
     direction: "Direction", distance: "Step", enterExit: "Enter and exit", pulse: "Brightness course",
     from: "Bright", to: "Dark", order: "Order", holdHigh: "Hold bright", holdLow: "Hold dark",
     mode: "Mode", sensitivity: "Sensitivity", calm: "Calm", ownColour: "Fixed colour",
-    musicHint: "Reacts to the microphone in the control box.", saved: "Saved.", needName: "Enter a name.",
+    musicHint: "Reacts to the microphone in the control box.", taken: "This name is taken.", invalidName: "This name cannot be used.",
+    saved: "Saved.", needName: "Enter a name.",
     asLayers: "Edit as layers", loading: "Loading …",
     f: { fade: "Fade", jumping: "Jumping", twinkle: "Twinkle", marquee: "Marquee", chasing: "Chasing",
       rainbow: "Rainbow", crossing: "Crossing" },
@@ -97,7 +99,7 @@ const STYLE = `
     overflow-y: auto; margin-top: 12px; }
   .scenes button { border-radius: 8px; text-align: left; overflow-wrap: anywhere; padding: 8px 12px; }
   .item { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 4px 0; }
-  .item b { flex: 1 1 120px; font-weight: 400; overflow-wrap: anywhere; }
+  .item b { flex: 1 1 100%; font-weight: 400; overflow-wrap: anywhere; }
   .strip { display: grid; grid-template-columns: repeat(15, 1fr); gap: 3px; touch-action: none; user-select: none; margin: 12px 0; }
   .strip i { height: 44px; border-radius: 4px; border: 1px solid var(--divider-color);
     cursor: pointer; }
@@ -214,7 +216,7 @@ class GoveeEffectLab extends HTMLElement {
     }
     this._sending = true;
     const { data } = this._draft(this._tab);
-    await this._try(() => this._call("effects/preview", { item: { name: "", kind: this._tab, data } }));
+    await this._try(() => this._call("effects/preview", { item: { kind: this._tab, data } }));
     this._sending = false;
     if (this._again) {
       this._again = false;
@@ -228,7 +230,8 @@ class GoveeEffectLab extends HTMLElement {
       this._say(done || null);
       return result;
     } catch (error) {
-      this._say(error.message || String(error), true);
+      const known = { name_taken: this._t.taken, invalid_name: this._t.invalidName };
+      this._say(known[error.message] || error.message || String(error), true);
       return undefined;
     }
   }
@@ -340,7 +343,7 @@ class GoveeEffectLab extends HTMLElement {
     const items = (this._device.items || []).filter((item) => this._info.kinds.includes(item.kind));
     box.replaceChildren(el("h3", {}, t.own), ...(items.length ? items.map((item) => el("div", { class: "item" },
       el("b", {}, item.name),
-      el("button", { onclick: () => this._try(() => this._call("effects/apply", { id: item.id })) }, t.play),
+      el("button", { onclick: () => this._try(() => this._call("effects/apply", { item_id: item.id })) }, t.play),
       el("button", { onclick: () => {
         this._drafts[item.kind] = { id: item.id, name: item.name, data: clone(item.data) };
         this._tab = item.kind;
@@ -355,7 +358,7 @@ class GoveeEffectLab extends HTMLElement {
         }
         this._confirm = null;
         for (const draft of Object.values(this._drafts)) if (draft.id === item.id) draft.id = null;
-        this._try(() => this._call("effects/delete", { id: item.id }));
+        this._try(() => this._call("effects/delete", { item_id: item.id }));
         this._renderOwn();
       } }, this._confirm === item.id ? t.really : t.remove))) : [el("p", { class: "hint" }, t.none)]));
   }
@@ -370,7 +373,7 @@ class GoveeEffectLab extends HTMLElement {
       .map((scene) => el("button", { "aria-pressed": String(scene.name === this._scene), onclick: async () => {
         this._scene = scene.name;
         this._render();
-        await this._try(() => this._call("effects/preview", { item: { name: "", kind: "scene", data: { name: scene.name } } }));
+        await this._try(() => this._call("effects/preview", { item: { kind: "scene", data: { name: scene.name } } }));
       } }, scene.name)));
     fill();
     const chosen = scenes.find((scene) => scene.name === this._scene);

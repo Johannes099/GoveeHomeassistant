@@ -1,6 +1,6 @@
 {
   "domain": "govee_h60a1",
-  "name": "Govee H60A1",
+  "name": "Govee H60A1 & H617",
   "bluetooth": [
     { "local_name": "GVH60A1*", "connectable": true },
     { "local_name": "GV60A1*", "connectable": true },
@@ -40,5 +40,5 @@
   "issue_tracker": "https://github.com/Johannes099/GoveeHomeassistant/issues",
   "loggers": ["custom_components.govee_h60a1"],
   "requirements": [],
-  "version": "0.2.0"
+  "version": "0.3.0"
 }

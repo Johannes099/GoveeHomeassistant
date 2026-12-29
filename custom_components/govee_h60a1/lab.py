@@ -195,6 +195,7 @@ MUSIC = vol.Schema(
         vol.Optional("colour", default=None): vol.Any(None, _RGB),
     }
 )
+NUMBERED = ("palette", "paint")  # kinds whose items run under a number of their own
 SCHEMAS = {"palette": PALETTE, "paint": PAINT, "layers": LAYERS, "music": MUSIC}
 
 

@@ -432,7 +432,7 @@ class GoveeSegmentEditor extends HTMLElement {
       find("check").style.display = chosen ? "" : "none";
       find("edge").style.display = chosen ? "" : "none";
       const label = find("label");
-      label.textContent = dark ? "–" : `${zone.brightness}%`;
+      label.textContent = dark ? "–" : `${zone.brightness}${this._device?.panel_zone == null ? "" : "%"}`;
       // On a lit panel the label needs contrast.
       label.style.fill = isPanel && !dark ? "#111" : "";
     });

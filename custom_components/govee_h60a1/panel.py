@@ -13,7 +13,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 from homeassistant.loader import async_get_integration
 
-from .const import DOMAIN, MAX_KELVIN, MODEL, PANEL_ZONE, RING_ZONES
+from . import lab
+from .const import DOMAIN
 from .effects import KINDS, InvalidItem, check
 from .lamp import Lamp
 
@@ -26,7 +27,7 @@ async def async_register(hass: HomeAssistant) -> None:
     """Serve the files and answer the commands; once per start."""
     folder = str(Path(__file__).with_name("frontend"))
     await hass.http.async_register_static_paths([StaticPathConfig(STATIC_URL, folder, False)])
-    for command in (ws_subscribe, ws_save, ws_delete, ws_apply, ws_preview):
+    for command in (ws_subscribe, ws_save, ws_delete, ws_apply, ws_preview, ws_lab, ws_lab_scene):
         websocket_api.async_register_command(hass, command)
 
 
@@ -74,12 +75,12 @@ def _describe(hass: HomeAssistant, entry_id: str, lamp: Lamp) -> dict[str, Any]:
         "entry_id": entry_id,
         "entity_id": er.async_get(hass).async_get_entity_id("light", DOMAIN, unique_id),
         "name": entry.title,
-        "model": MODEL,
+        "model": lamp.model.sku,
         "available": lamp.panel_available,
-        "segments": len(RING_ZONES),
-        "panel_zone": PANEL_ZONE,
+        "segments": lamp.model.segments,
+        "panel_zone": lamp.model.panel_zone,
         "min_kelvin": lamp.min_kelvin,
-        "max_kelvin": MAX_KELVIN,
+        "max_kelvin": lamp.model.max_kelvin,
         "on": lamp.on,
         "effect": lamp.effect,
         "state": lamp.snapshot(),
@@ -212,3 +213,33 @@ async def ws_preview(hass: HomeAssistant, connection: websocket_api.ActiveConnec
         _report(connection, msg, err)
         return
     connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/lab", vol.Required("entry_id"): str})
+@websocket_api.require_admin
+@callback
+def ws_lab(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """What the effect lab can build for a lamp."""
+    try:
+        lamp = _lamp(hass, msg)
+    except InvalidItem as err:
+        _report(connection, msg, err)
+        return
+    connection.send_result(msg["id"], lab.describe(lamp.model, lamp.scenes))
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/lab/scene", vol.Required("entry_id"): str, vol.Required("name"): str}
+)
+@websocket_api.require_admin
+@callback
+def ws_lab_scene(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The layers of a scene, to start an own effect from."""
+    try:
+        scene = _lamp(hass, msg).scenes.get(msg["name"])
+        if scene is None or scene.type != lab.BODY_LAYERS:
+            raise InvalidItem("not_found")
+    except InvalidItem as err:
+        _report(connection, msg, err)
+        return
+    connection.send_result(msg["id"], lab.decode_layers(scene.param))

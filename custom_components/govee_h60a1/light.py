@@ -17,7 +17,7 @@ from homeassistant.helpers.device_registry import CONNECTION_BLUETOOTH, DeviceIn
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import GoveeConfigEntry
-from .const import CONF_ADDRESS, DOMAIN, MANUFACTURER, MAX_KELVIN, MODEL, PANEL_ZONE, RING_ZONES
+from .const import CONF_ADDRESS, DOMAIN, MANUFACTURER, PANEL_ZONE, RING_ZONES
 from .lamp import Lamp, Look
 
 PARALLEL_UPDATES = 0
@@ -39,11 +39,12 @@ async def async_setup_entry(
     """Add the lights of one lamp."""
     lamp = entry.runtime_data
     entities: list[GoveeLight] = [MainLight(entry, lamp)]
-    if lamp.ble:
+    if lamp.ble and lamp.model.panel_zone is not None:
         entities.append(PanelLight(entry, lamp))
     if lamp.ble or lamp.cloud:
-        entities.append(ZoneLight(entry, lamp, "ring", RING_ZONES))
-        entities += [ZoneLight(entry, lamp, "segment", (zone,), number=zone + 1) for zone in RING_ZONES]
+        if lamp.model.panel_zone is not None:
+            entities.append(ZoneLight(entry, lamp, "ring", RING_ZONES))
+        entities += [ZoneLight(entry, lamp, "segment", (zone,), number=zone + 1) for zone in range(lamp.model.segments)]
     async_add_entities(entities)
 
 
@@ -52,17 +53,17 @@ class GoveeLight(LightEntity):
 
     _attr_has_entity_name = True
     _attr_should_poll = False
-    _attr_max_color_temp_kelvin = MAX_KELVIN
 
     def __init__(self, entry: GoveeConfigEntry, lamp: Lamp, key: str) -> None:
         """Name the entity and its device."""
         self._lamp = lamp
+        self._attr_max_color_temp_kelvin = lamp.model.max_kelvin
         unique_id = entry.unique_id or entry.entry_id
         self._attr_unique_id = f"{unique_id}_{key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, unique_id)},
             manufacturer=MANUFACTURER,
-            model=MODEL,
+            model=lamp.model.sku,
             name=entry.title,
             sw_version=lamp.firmware,
             hw_version=lamp.hardware,
@@ -136,7 +137,7 @@ class MainLight(GoveeLight):
 
     @property
     def effect_list(self) -> list[str] | None:
-        """The saved looks."""
+        """The saved looks and the scenes."""
         return self._lamp.effects or None
 
     @property

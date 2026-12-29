@@ -8,7 +8,8 @@ import voluptuous as vol
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.storage import Store
 
-from .const import DOMAIN, MAX_KELVIN, MIN_KELVIN
+from . import lab
+from .const import DOMAIN
 
 if TYPE_CHECKING:
     from .lamp import Lamp
@@ -25,11 +26,11 @@ class Kind(NamedTuple):
     """How items of one kind are checked and shown."""
 
     schema: vol.Schema
-    apply: Callable[[Lamp, dict[str, Any]], Awaitable[None]]
+    apply: Callable[[Lamp, dict[str, Any], str], Awaitable[None]]  # the last is the ID of the item
     preview: Callable[[Lamp, dict[str, Any]], Awaitable[None]]
 
 
-async def _apply_snapshot(lamp: Lamp, data: dict[str, Any]) -> None:
+async def _apply_snapshot(lamp: Lamp, data: dict[str, Any], _item_id: str) -> None:
     await lamp.show_snapshot(data)
 
 
@@ -37,7 +38,25 @@ async def _preview_snapshot(lamp: Lamp, data: dict[str, Any]) -> None:
     await lamp.show_snapshot(data, only_changes=True)
 
 
+async def _show_scene(lamp: Lamp, data: dict[str, Any], _item_id: str = "") -> None:
+    await lamp.play_scene(data["name"])
+
+
+def _lab_kind(kind: str, schema: vol.Schema) -> Kind:
+    """What the effect lab builds runs on the device by itself."""
+
+    async def apply(lamp: Lamp, data: dict[str, Any], item_id: str) -> None:
+        await lamp.play(lab.build(lamp.model, kind, data, item_id), item_id=item_id)
+
+    async def preview(lamp: Lamp, data: dict[str, Any]) -> None:
+        await lamp.play(lab.build(lamp.model, kind, data))
+
+    return Kind(schema, apply, preview)
+
+
 KINDS: dict[str, Kind] = {
+    **{kind: _lab_kind(kind, schema) for kind, schema in lab.SCHEMAS.items()},
+    "scene": Kind(vol.Schema({vol.Required("name"): str}), _show_scene, _show_scene),
     SNAPSHOT: Kind(
         vol.Schema(
             {
@@ -45,7 +64,7 @@ KINDS: dict[str, Kind] = {
                 vol.Required("zones"): [
                     {
                         vol.Required("rgb"): vol.All([_BYTE], vol.Length(3, 3)),
-                        vol.Required("kelvin"): vol.Any(None, vol.All(int, vol.Range(MIN_KELVIN, MAX_KELVIN))),
+                        vol.Required("kelvin"): vol.Any(None, vol.All(int, vol.Range(2000, 9000))),
                         vol.Required("brightness"): _PERCENT,
                     }
                 ],
@@ -53,7 +72,7 @@ KINDS: dict[str, Kind] = {
         ),
         _apply_snapshot,
         _preview_snapshot,
-    )
+    ),
 }
 
 
@@ -71,6 +90,11 @@ def check(lamp: Lamp, kind: str, data: Any) -> dict[str, Any]:
         raise InvalidItem(str(err)) from err
     if kind == SNAPSHOT and len(checked["zones"]) != len(lamp.zones):
         raise InvalidItem(f"this lamp has {len(lamp.zones)} zones")
+    if kind in lab.SCHEMAS:
+        try:
+            lab.build(lamp.model, kind, checked)
+        except ValueError as err:
+            raise InvalidItem(str(err)) from err
     return checked
 
 

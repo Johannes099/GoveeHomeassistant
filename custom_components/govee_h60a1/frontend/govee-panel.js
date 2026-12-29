@@ -1,6 +1,7 @@
 // The Govee side panel. Plain JavaScript, no build step.
 // A second tab appears when <govee-effect-lab> is defined; it gets .hass and .device.
 import "./govee-segment-editor.js";
+import "./govee-effect-lab.js";
 
 const TEXTS = {
   en: {

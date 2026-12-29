@@ -1,6 +1,7 @@
 # Notices
 
-The Bluetooth protocol (session encryption, frames and zones of the H60A1) follows the work of these MIT-licensed
+The Bluetooth protocol (session encryption, frames, zones and effect uploads) and the files in
+`custom_components/govee_h60a1/data` (scene catalogues and layer templates) follow the work of these MIT-licensed
 projects:
 
 - [teh-hippo/ha-govee-led-ble](https://github.com/teh-hippo/ha-govee-led-ble), Copyright (c) 2024 teh-hippo
