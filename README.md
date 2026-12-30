@@ -6,10 +6,19 @@ mit:
 | Modell | Segmente | Effect Lab |
 | --- | --- | --- |
 | H60A1 (Deckenlampe) | 13 im Ring, dazu das Panel | Szenen, Farbeffekte |
-| H617E, H617A, H617C, H617F (LED-Strips) | 15 | Szenen, Farbeffekte, Malen, Ebenen, Musik |
+| H617E, H617A, H617C, H617F, H618A (LED-Strips) | 15 | Szenen, Farbeffekte, Malen, Ebenen, Musik |
+| H619A (LED-Strip) | 10 | Szenen, Farbeffekte, Malen, Musik |
+| H6042, H6072, H607C, H60B2 (Lampen und Lichtleisten) | 5, 8, 13, 3 | Szenen |
+| H70C2 (Lichterkette) | 10 | Szenen |
+| H605C, H6097, H6099, H66A0, H8604 (TV-Beleuchtung) | 14 | Szenen |
+| H6006, H6008, H600A, H600B, H601C (Glühbirnen, Einbaustrahler) | keine | Szenen |
 
-> **Stand 0.3.0:** Die H60A1 läuft über Bluetooth am echten Gerät. Die LED-Strips, die Szenen und das Effect Lab
+> **Stand 0.4.0:** Die H60A1 läuft über Bluetooth am echten Gerät. Alle anderen Modelle, die Szenen und das Effect Lab
 > sind bisher nur mit simulierten Geräten getestet.
+
+Alle Modelle außer der H60A1 laufen nur über Bluetooth. Bei der TV-Beleuchtung teilen sich die Segmente einer
+Bildschirmseite die Helligkeit; Kamera- und Videomodus stellst du weiter in der Govee-App ein. Bei der H607C fehlen die
+Szenen, die ein eigenes Format haben.
 
 ## Warum es mit govee2mqtt so lange dauert
 
@@ -93,7 +102,7 @@ füge ihn hier hinzu. Eigene Effekte aus dem Effect Studio werden nicht übernom
 - **Lampe oder Strip**: an/aus, Helligkeit, Farbe, Weißtemperatur, Effekt
 - **Panel** (H60A1): das Deckenpanel allein (nur mit Bluetooth)
 - **Ring** (H60A1): alle 13 Segmente zusammen
-- **Segment 1 bis 13 oder 15**: Farbe und Helligkeit, relativ zur Helligkeit der Lampe
+- **Segment 1, 2, 3 …**: Farbe und Helligkeit, relativ zur Helligkeit der Lampe (nicht bei Glühbirnen)
 
 Ein Segment, das bei ausgeschalteter Lampe eingeschaltet wird, leuchtet allein. Geht das letzte leuchtende Segment aus,
 geht auch die Lampe aus. Ohne Bluetooth kann das Panel dabei nicht getrennt geschaltet werden.

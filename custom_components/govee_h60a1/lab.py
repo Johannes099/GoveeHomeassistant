@@ -15,7 +15,7 @@ from typing import Any
 
 import voluptuous as vol
 
-from .models import MODELS, Model, Version
+from .models import Model, Version
 from .protocol import COMMAND, FRAME_SIZE, UPLOAD, frame
 
 DATA = Path(__file__).parent / "data"
@@ -202,7 +202,7 @@ SCHEMAS = {"palette": PALETTE, "paint": PAINT, "layers": LAYERS, "music": MUSIC}
 def kinds(model: Model) -> list[str]:
     """What the lab can build for a model."""
     return [
-        "palette",
+        *(["palette"] if model.palettes else []),
         *(["paint"] if model.paints else []),
         *(["layers"] if templates(model.lights) else []),
         *(["music"] if model.music else []),
@@ -357,8 +357,7 @@ def describe(model: Model, available: Mapping[str, Scene]) -> dict[str, Any]:
     }
 
 
-def warm_up() -> None:
-    """Read all files."""
-    for model in MODELS.values():
-        catalogue(model.sku)
-        templates(model.lights)
+def warm_up(model: Model) -> None:
+    """Read the files of a model."""
+    catalogue(model.sku)
+    templates(model.lights)

@@ -44,7 +44,10 @@ async def async_setup_entry(
     if lamp.ble or lamp.cloud:
         if lamp.model.panel_zone is not None:
             entities.append(ZoneLight(entry, lamp, "ring", RING_ZONES))
-        entities += [ZoneLight(entry, lamp, "segment", (zone,), number=zone + 1) for zone in range(lamp.model.segments)]
+        if not lamp.model.whole:
+            entities += [
+                ZoneLight(entry, lamp, "segment", (zone,), number=zone + 1) for zone in range(lamp.model.segments)
+            ]
     async_add_entities(entities)
 
 

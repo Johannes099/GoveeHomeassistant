@@ -258,7 +258,7 @@ class GoveeSegmentEditor extends HTMLElement {
         <label class="slider">${text.hue}<output></output><input class="track" id="hue" type="range" min="0" max="359"
           style="--track:linear-gradient(90deg,red,yellow,lime,cyan,blue,magenta,red)"></label>
         <label class="slider">${text.saturation}<output id="saturationText"></output><input class="track" id="saturation" type="range" min="0" max="100"></label>
-        <label class="slider">${text.level}<output id="levelText"></output><input id="level" type="range" min="1" max="100"></label>
+        <label class="slider" id="levelBox">${text.level}<output id="levelText"></output><input id="level" type="range" min="1" max="100"></label>
       </section>
       <section>
         <label class="slider" style="margin-top:0">${text.master}<output id="masterText"></output><input id="master" type="range" min="1" max="100"></label>
@@ -457,6 +457,8 @@ class GoveeSegmentEditor extends HTMLElement {
     this._get("master").value = this._state.brightness;
     this._get("masterText").textContent = `${this._state.brightness}%`;
 
+    // A bulb has one colour and one brightness.
+    this._get("levelBox").hidden = this._device.segments === 1;
     this._get("whiteBox").hidden = this._device.panel_zone === null || this._device.panel_zone === undefined;
     const kelvin = this._get("kelvin");
     kelvin.min = this._device.min_kelvin;

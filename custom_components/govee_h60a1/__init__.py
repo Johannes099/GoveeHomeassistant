@@ -24,14 +24,15 @@ type GoveeConfigEntry = ConfigEntry[Lamp]
 
 async def async_setup(hass: HomeAssistant, _config: ConfigType) -> bool:
     """Prepare the side panel."""
-    await hass.async_add_executor_job(lab.warm_up)
     await panel.async_register(hass)
     return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: GoveeConfigEntry) -> bool:
     """Set up one lamp with every way to it that was configured."""
-    lamp = Lamp(hass, MODELS.get(entry.data.get(CONF_MODEL, ""), H60A1))
+    model = MODELS.get(entry.data.get(CONF_MODEL, ""), H60A1)
+    await hass.async_add_executor_job(lab.warm_up, model)
+    lamp = Lamp(hass, model)
     if address := entry.data.get(CONF_ADDRESS):
         lamp.ble = BleLink(hass, address, lamp.ble_frame, lamp.ble_connection)
         lamp.library = Library(hass, entry.entry_id)

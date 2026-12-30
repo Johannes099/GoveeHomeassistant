@@ -10,6 +10,7 @@ COMMAND = 0x33
 QUERY = 0xAA
 UPLOAD = 0xA3
 STATIC_MODE = 0x15
+WHOLE_MODE = 0x0D
 
 
 def frame(*data: int) -> bytes:
@@ -52,6 +53,16 @@ def zone_kelvin(zones: Iterable[int], kelvin: int, preview: Rgb) -> bytes:
     return frame(
         COMMAND, 0x05, STATIC_MODE, 0x01, 255, 255, 255, *kelvin.to_bytes(2, "big"), *preview, *zone_mask(zones)
     )
+
+
+def whole_rgb(rgb: Rgb) -> bytes:
+    """The colour of a bulb."""
+    return frame(COMMAND, 0x05, WHOLE_MODE, *rgb)
+
+
+def whole_kelvin(kelvin: int, preview: Rgb) -> bytes:
+    """The white of a bulb."""
+    return frame(COMMAND, 0x05, WHOLE_MODE, 255, 255, 255, *kelvin.to_bytes(2, "big"), *preview)
 
 
 def zone_brightness(zones: Iterable[int], percent: int) -> bytes:
@@ -107,6 +118,16 @@ def parse_kelvin(reply: bytes) -> int:
     """The white temperature in a reply to QUERY_MODE, 0 for a colour. Only for static modes."""
     kelvin = int.from_bytes(reply[4:6], "big", signed=True)
     return max(kelvin, 0)
+
+
+def parse_whole(reply: bytes) -> tuple[Rgb, int]:
+    """Colour and white temperature of a bulb in a reply to QUERY_MODE. The temperature is 0 for a colour."""
+    return (reply[3], reply[4], reply[5]), max(int.from_bytes(reply[6:8], "big", signed=True), 0)
+
+
+def parse_hardware(reply: bytes) -> str:
+    """The hardware version. Some bulbs leave out the 3 in front of it."""
+    return parse_version(reply[2 + (reply[2] == 3) : -1])
 
 
 def parse_version(data: bytes) -> str:
