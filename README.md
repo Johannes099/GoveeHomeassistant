@@ -49,7 +49,7 @@ statt einen pro Segment. Beim Ziehen am Farbregler wird nur der neueste Wert ges
 ## Installation
 
 1. In HACS oben rechts auf die drei Punkte, dann **Benutzerdefinierte Repositories**.
-2. `https://github.com/Johannes099/GoveeHomeassistant` mit dem Typ **Integration** hinzufügen.
+2. `https://github.com/Johannes099/govee-lights-ble` mit dem Typ **Integration** hinzufügen.
 3. **Govee Lights BLE** herunterladen und Home Assistant neu starten.
 4. **Einstellungen > Geräte & Dienste > Integration hinzufügen > Govee Lights BLE**. Eine Lampe in Bluetooth-Reichweite wird
    auch von selbst gefunden. Trage alle Wege ein, die du hast.
