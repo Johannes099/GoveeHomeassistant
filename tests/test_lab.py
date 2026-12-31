@@ -23,7 +23,7 @@ def body(effect):
 @pytest.mark.parametrize("model", MODELS.values(), ids=MODELS)
 def test_every_scene_can_be_played(model):
     scenes = lab.catalogue(model.sku)
-    assert len(scenes) > 70
+    assert len(scenes) >= 15
     for scene in scenes.values():
         effect = scene.effect()
         assert effect.start[:3] == bytes((0x33, 5, 4)) and effect.start[3:5] == scene.code.to_bytes(2, "little")

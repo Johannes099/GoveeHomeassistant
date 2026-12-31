@@ -369,7 +369,7 @@ class Lamp:
                 batch.whole = main
                 batch.zones.clear()
         for index, (zone, look) in enumerate(zip(self.zones, looks, strict=True)):
-            level = data["zones"][index]["brightness"]
+            level = 100 if self.model.whole else data["zones"][index]["brightness"]
             if not whole and (not only_changes or zone.look != look):
                 batch.zones[index] = look
                 batch.implied.discard(index)
@@ -514,26 +514,39 @@ class Lamp:
         looks |= batch.zones
         # A colour switches the lamp on. What stays dark and the brightness go first, so that nothing flashes up.
         if dark := [zone for zone, look in looks.items() if look == OFF]:
-            await ble.request(protocol.zone_rgb(dark, BLACK))
+            await ble.request(self._paint_frame(dark, OFF))
         if batch.brightness is not None:
             await ble.request(protocol.brightness(batch.brightness))
         muted = [zone for zone, look in looks.items() if look and look != OFF and self.zones[zone].muted]
         levels = {zone: self.zones[zone].brightness for zone in muted} | batch.levels
+        if self.model.whole:
+            levels = {}
+        elif self.model.edges:
+            levels = {other: level for zone, level in levels.items() for other in self.model.shares_level(zone)}
+            for zone, level in levels.items():
+                self.zones[zone].brightness = level
         for level, zones in _groups(levels):
             await ble.request(protocol.zone_brightness(zones, level))
             for zone in zones:
                 self.zones[zone].muted = False
         for look, zones in _groups({zone: look for zone, look in looks.items() if look and look != OFF}):
-            if look.kelvin is not None:
-                await ble.request(protocol.zone_kelvin(zones, look.kelvin, look.rgb))
-            else:
-                await ble.request(protocol.zone_rgb(zones, look.rgb))
+            await ble.request(self._paint_frame(zones, look))
         if batch.power is not None:
             await ble.request(protocol.power(batch.power))
         if batch.effect and batch.power is not False:
             version = parse_version(self.hardware)
             old = version[:1] == (1,) or version[:2] == (2, 1)
             await ble.play(batch.effect, pause=SLOW_PAUSE if old and batch.effect.slow else 0)
+
+    def _paint_frame(self, zones: list[int], look: Look) -> bytes:
+        """The command that gives zones a look. A bulb has no zones to choose from."""
+        if self.model.whole:
+            if look.kelvin is not None:
+                return protocol.whole_kelvin(look.kelvin, look.rgb)
+            return protocol.whole_rgb(look.rgb)
+        if look.kelvin is not None:
+            return protocol.zone_kelvin(zones, look.kelvin, look.rgb)
+        return protocol.zone_rgb(zones, look.rgb)
 
     async def _deliver_whole(self, batch: Batch) -> bool:
         """What concerns the whole lamp. Say whether the cloud was needed."""
@@ -624,12 +637,12 @@ class Lamp:
     async def _read_ble(self, ble: BleLink) -> None:
         if self.hardware is None:
             self.firmware = protocol.parse_version((await ble.request(protocol.QUERY_FIRMWARE))[2:-1])
-            self.hardware = protocol.parse_version((await ble.request(protocol.QUERY_HARDWARE))[3:-1])
+            self.hardware = protocol.parse_hardware(await ble.request(protocol.QUERY_HARDWARE))
         changes = self._changes
         await ble.request(protocol.QUERY_POWER)
         await ble.request(protocol.QUERY_BRIGHTNESS)
         mode = await ble.request(protocol.QUERY_MODE)
-        count = -(-self.model.zones // self.model.page)
+        count = 0 if self.model.whole else -(-self.model.zones // self.model.page)
         pages = [await ble.request(protocol.query_segments(page)) for page in range(1, count + 1)]
         self.reports = [page.hex(" ") for page in (mode, *pages)]
         reports = [
@@ -646,9 +659,31 @@ class Lamp:
             self._playing = self._recognise(mode[2], int.from_bytes(mode[3:5], "little"))
         elif mode[2] == lab.MODE_MUSIC:
             self._playing = self._recognise(mode[2], mode[3])
-        if static or self.model.zones_in_any_mode:
+        if self.model.whole:
+            if static:
+                rgb, kelvin = protocol.parse_whole(mode)
+                if kelvin:
+                    self._take_white(kelvin)
+                else:
+                    self._take_colour(rgb)
+        elif static and self.model.white_everywhere and (kelvin := protocol.parse_kelvin(mode)):
+            self._take_white(kelvin)
+        elif static or self.model.zones_in_any_mode:
             self._take_zones(reports, protocol.parse_kelvin(mode) if static else 0)
         self._notify()
+
+    def _take_white(self, kelvin: int) -> None:
+        """Every zone shows this white."""
+        if self.look.kelvin != kelvin:
+            self.look = Look.white(kelvin)
+        for zone in self.zones:
+            zone.show(self.look)
+
+    def _take_colour(self, rgb: Rgb) -> None:
+        """A bulb shows this colour."""
+        self.zones[0].show(Look(rgb))
+        if rgb != BLACK:
+            self.look = Look(rgb)
 
     def _take_zones(self, reports: list[protocol.ZoneReport], kelvin: int) -> None:
         """Take over what every zone shows."""
